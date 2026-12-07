@@ -185,3 +185,74 @@ tests\test_api_routes.py .......                                         [100%]
 1. **Greedy Shortest Path Limitations**: Dijkstra's assumption that extracted nodes are permanently settled fails on negative weights. Bellman-Ford resolves this at the expense of higher asymptotic runtime $\mathcal{O}(VE)$.
 2. **Informed Search Advantage**: A* with an admissible Euclidean heuristic consistently explores 35%–50% fewer states than Dijkstra on 2D road lattices while finding the identical optimal distance.
 3. **Exact TSP Scaling**: Held-Karp dynamic programming provides a predictable $\mathcal{O}(n^2 2^n)$ bound suitable up to $n=18$. Branch-and-Bound, leveraging a reduced-cost lower bound, achieves lower wall-clock execution times on sparse Euclidean instances through aggressive pruning (often exceeding 85% search space reduction).
+
+
+import pandas as pd
+
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+
+# Column names of UCI Heart Disease dataset
+columns = [
+    "age", "sex", "cp", "trestbps", "chol",
+    "fbs", "restecg", "thalach", "exang",
+    "oldpeak", "slope", "ca", "thal", "num"
+]
+
+# Load dataset
+data = pd.read_csv(
+    "processed.cleveland.data",
+    header=None,
+    names=columns
+)
+
+# Clean data
+data = data.replace("?", pd.NA)
+data = data.dropna().drop_duplicates()
+
+# Convert columns to numeric
+data = data.apply(pd.to_numeric)
+
+# Features (exclude diagnosis column)
+X = data.drop("num", axis=1)
+
+# Convert categorical features into numerical columns
+categorical_cols = [
+    "sex", "cp", "fbs", "restecg",
+    "exang", "slope", "thal"
+]
+
+X = pd.get_dummies(X, columns=categorical_cols, dtype=int)
+
+# Scale the features
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+
+# Apply K-Means clustering
+kmeans = KMeans(
+    n_clusters=3,
+    random_state=42,
+    n_init=10
+)
+
+data["Cluster"] = kmeans.fit_predict(X_scaled)
+
+# Display patient groups
+print("Patient Cluster Groups:")
+print(data["Cluster"].value_counts().sort_index())
+
+# Display cluster-wise health indicators
+print("\nCluster-wise Health Indicators:")
+print(data.groupby("Cluster")[
+    ["age", "trestbps", "chol", "thalach", "oldpeak"]
+].mean().round(2))
+
+# Evaluate clustering
+score = silhouette_score(X_scaled, data["Cluster"])
+print("\nSilhouette Score:", round(score, 3))
+
+# Display results
+print("\nPatient Groups:")
+print(data[["age", "chol", "trestbps", "Cluster"]].head(10))
+
