@@ -193,31 +193,31 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score
 
-# Column names of UCI Heart Disease dataset
+
 columns = [
     "age", "sex", "cp", "trestbps", "chol",
     "fbs", "restecg", "thalach", "exang",
     "oldpeak", "slope", "ca", "thal", "num"
 ]
 
-# Load dataset
+
 data = pd.read_csv(
     "processed.cleveland.data",
     header=None,
     names=columns
 )
 
-# Clean data
+
 data = data.replace("?", pd.NA)
 data = data.dropna().drop_duplicates()
 
-# Convert columns to numeric
+
 data = data.apply(pd.to_numeric)
 
-# Features (exclude diagnosis column)
+
 X = data.drop("num", axis=1)
 
-# Convert categorical features into numerical columns
+
 categorical_cols = [
     "sex", "cp", "fbs", "restecg",
     "exang", "slope", "thal"
@@ -225,11 +225,11 @@ categorical_cols = [
 
 X = pd.get_dummies(X, columns=categorical_cols, dtype=int)
 
-# Scale the features
+
 scaler = StandardScaler()
 X_scaled = scaler.fit_transform(X)
 
-# Apply K-Means clustering
+
 kmeans = KMeans(
     n_clusters=3,
     random_state=42,
@@ -238,21 +238,21 @@ kmeans = KMeans(
 
 data["Cluster"] = kmeans.fit_predict(X_scaled)
 
-# Display patient groups
+
 print("Patient Cluster Groups:")
 print(data["Cluster"].value_counts().sort_index())
 
-# Display cluster-wise health indicators
+
 print("\nCluster-wise Health Indicators:")
 print(data.groupby("Cluster")[
     ["age", "trestbps", "chol", "thalach", "oldpeak"]
 ].mean().round(2))
 
-# Evaluate clustering
+
 score = silhouette_score(X_scaled, data["Cluster"])
 print("\nSilhouette Score:", round(score, 3))
 
-# Display results
+
 print("\nPatient Groups:")
 print(data[["age", "chol", "trestbps", "Cluster"]].head(10))
 
